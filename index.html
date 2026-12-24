@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#031337">
+<title>A Christmas Wish</title>
+<meta name="description" content="An enchanted Christmas letter for you. Tap the wax seal to open your wish.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='40' r='36' fill='%23880517' stroke='%23ffda86' stroke-width='4'/%3E%3Cpath d='M40 10 45 35 66 40 45 45 40 70 35 45 14 40 35 35Z' fill='%23ffe7a1'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+<noscript><style>#open,#title,#sound{display:none}#letter{visibility:visible;opacity:1}</style></noscript>
+</head>
+<body>
+<main>
+<div class="scenery"></div>
+<div class="night"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<h1 id="title"><img alt="A Christmas Wish" src="assets/images/title.webp" draggable="false"><i></i><i></i><i></i></h1>
+<button type="button" id="sound" aria-pressed="true" aria-label="Sound" title="Mute sound">
+ <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" aria-hidden="true">
+ <path d="M3.3 9.1h3.4l5-4.2v14.2l-5-4.2H3.3z"/><path class="loud" d="M15.3 8.2a5.35 5.35 0 0 1 0 7.6M18 5.3a9.3 9.3 0 0 1 0 13.4"/><path class="silent" d="m16 9 6 6m0-6-6 6"/>
+ </svg>
+</button>
+<button type="button" id="open" aria-label="Tap the seal to open your Christmas wish" aria-controls="letter" aria-expanded="false">
+ <span class="visual" aria-hidden="true"><span class="layer">
+ <span class="lining"></span><span class="front"></span>
+ <span class="flap"><span class="lid"></span><span class="stone"></span></span>
+ <span class="box"></span><span class="sealshine"><i></i></span>
+ </span></span>
+ <span class="prompt"><i class="orn"></i>Tap the seal to open<i class="orn"></i></span>
+</button>
+<article id="letter" aria-hidden="true">
+ <div class="sheet">
+  <div class="address">
+   <h2 class="reveal" style="--delay:2.04s">Merry Christmas!</h2>
+   <div class="rule reveal" style="--delay:2.41s" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 0 18 11 25 7 21 14 32 16 21 18 25 25 18 21 16 32 14 21 7 25 11 18 0 16 11 14 7 7 14 11Z" fill="currentColor"/></svg></div>
+   <p id="words"><span class="reveal" style="--delay:2.76s">May the people you love be close,</span>
+   <span class="reveal" style="--delay:3.15s">the laughter last long after dinner,</span>
+   <span class="reveal" style="--delay:3.54s">and a little magic follow you</span>
+   <span class="reveal" style="--delay:3.93s">into the new year.</span></p>
+   <p class="sign"><span class="reveal" style="--delay:4.45s">With warm wishes,</span>
+   <b class="reveal" style="--delay:4.86s">Kevin</b></p>
+  </div>
+ </div>
+</article>
+<button type="button" id="replay" tabindex="-1" aria-label="Replay the Christmas wish">
+<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8.4 8.4 0 1 1 .8 7M4 4v6h6"/></svg>Replay</button>
+<canvas id="magic" aria-hidden="true"></canvas>
+<span role="status" class="sr" id="announce"></span>
+<audio id="wish" preload="auto" playsinline src="assets/audio/wish-music.mp3"></audio>
+<audio id="closing" preload="auto" playsinline src="assets/audio/closing-message.mp3"></audio>
+</main>
+<script src="js/main.js"></script></body></html>
