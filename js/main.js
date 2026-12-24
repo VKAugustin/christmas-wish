@@ -52,15 +52,11 @@ sound.addEventListener('click',()=>{
  }
 });
 
-// ---- Jingle bell: synthesised with Web Audio, played on random taps ----
+// ---- Synthesised sound effects (Web Audio): magical opening + jingle bell ----
 let actx, bus, lastJingle=0;
-function jingle(){
- if(quiet)return;
- const now=performance.now();
- if(now-lastJingle<70)return;
- lastJingle=now;
+function audioCtx(){
  const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)return;
+ if(!AC)return null;
  if(!actx){
   actx=new AC();
   bus=actx.createDynamicsCompressor();
@@ -68,6 +64,49 @@ function jingle(){
   bus.connect(out);out.connect(actx.destination);
  }
  if(actx.state==='suspended')actx.resume();
+ return actx;
+}
+// Rising shimmer + soft whoosh + a sparkle at the flash, timed to the seal opening.
+function magicOpen(){
+ if(quiet||!audioCtx())return;
+ const t0=actx.currentTime+.02;
+ // Whoosh: band-passed noise sweeping upward
+ const len=Math.ceil(actx.sampleRate*1.4), buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=r()*2-1;
+ const src=actx.createBufferSource();src.buffer=buf;
+ const bp=actx.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.2;
+ bp.frequency.setValueAtTime(400,t0);bp.frequency.exponentialRampToValueAtTime(6000,t0+1.1);
+ const wg=actx.createGain();
+ wg.gain.setValueAtTime(0,t0);wg.gain.linearRampToValueAtTime(.16,t0+.5);wg.gain.exponentialRampToValueAtTime(.0001,t0+1.35);
+ src.connect(bp);bp.connect(wg);wg.connect(bus);src.start(t0);src.stop(t0+1.4);
+ // Shimmer: ascending pentatonic chimes (C major pentatonic, from C6)
+ const notes=[1046.5,1174.7,1318.5,1568,1760,2093,2349.3,2637,3136,3520,4186];
+ notes.forEach((f,i)=>{
+  const t=t0+.05+i*.085+r()*.02, decay=1.1+i*.05;
+  for(const [ratio,vol] of [[1,.22],[2,.1],[3.01,.05]]){
+   const o=actx.createOscillator(), g=actx.createGain();
+   o.type='sine';o.frequency.value=f*ratio;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);
+   g.gain.exponentialRampToValueAtTime(.0001,t+decay/(.7+ratio*.3));
+   o.connect(g);g.connect(bus);o.start(t);o.stop(t+decay+.05);
+  }
+ });
+ // Final sparkle with the flash as the letter rises
+ for(const [dt,f] of [[1.0,4186],[1.07,5274],[1.16,6272],[1.28,7040]]){
+  const t=t0+dt, o=actx.createOscillator(), g=actx.createGain();
+  o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.9);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+1);
+ }
+}
+
+// ---- Jingle bell: played on random taps ----
+function jingle(){
+ if(quiet)return;
+ const now=performance.now();
+ if(now-lastJingle<70)return;
+ lastJingle=now;
+ if(!audioCtx())return;
  const t0=actx.currentTime, hits=2+Math.floor(r()*3);
  for(let i=0;i<hits;i++){
   const t=t0+i*(.04+r()*.05), base=2100+r()*1700, decay=.45+r()*.5;
@@ -92,7 +131,7 @@ function measure(){
 function begin(again){
  if(phase===1 || (phase===2&&!again))return;
  clearTimeout(replayTimer);clearTimeout(readyTimer);
- round++;stopVoice();audio.currentTime=0;play();
+ round++;stopVoice();audio.currentTime=0;play();magicOpen();
  voiceTimer=setTimeout(startVoice,reduce.matches?40:2000);
  phase=1;
  $('announce').textContent='';
