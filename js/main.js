@@ -9,37 +9,46 @@
 
 // ---- Setup: element refs, canvas contexts, shared state ----
 const $=id=>document.getElementById(id);
-const open=$('open'), letter=$('letter'), replay=$('replay'), sound=$('sound'), audio=$('wish');
+const open=$('open'), letter=$('letter'), replay=$('replay'), sound=$('sound'), audio=$('wish'), voice=$('voice');
 const scene=document.querySelector('main'), snow=$('snow').getContext('2d'), magic=$('magic').getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const tau=2*Math.PI, r=Math.random, clamp=x=>Math.max(0,Math.min(1,x));
 let phase=0, start=0, frame, prev=0, next=0, W,H,env,card, flakes=[], dust=[], motes=[], aspect;
-let quiet=false, trackFailed=false, round=0, readyTimer, replayTimer;
+let quiet=false, round=0, readyTimer, replayTimer;
 const colors=['#ffb62d','#ffe182','#fff4c3','#fff9e2'];
 
-// ---- Audio: playback + mute toggle ----
+// ---- Audio: background music + spoken wish, with mute toggle ----
+// "audio" is the background music (starts when the seal opens, kept low).
+// "voice" is the wish being read; it starts as the letter text begins to appear.
 // If the browser blocks playback we do NOT flip to "muted"; we keep the sound
 // switched on and retry on the user's next tap/key press.
-function play(){
+audio.volume=.35;voice.volume=1;
+let voiceTimer, voiceDue=false;
+function playTrack(el){
  const current=round;
- audio.play().then(()=>{trackFailed=false}).catch(err=>{
+ el.play().then(()=>{el.failed=false}).catch(err=>{
   if(current!==round || (err&&err.name==='AbortError'))return; // superseded by a newer play/replay
   console.warn('Audio could not start yet, will retry on next interaction:',err);
-  trackFailed=true;
-  const retry=()=>{removeEventListener('pointerdown',retry,true);removeEventListener('keydown',retry,true);
-   if(current===round && !quiet && trackFailed && audio.paused)play()};
+  el.failed=true;
+  if(el.retrying)return;
+  el.retrying=true;
+  const retry=()=>{el.retrying=false;removeEventListener('pointerdown',retry,true);removeEventListener('keydown',retry,true);
+   if(current===round && !quiet && el.failed && el.paused)playTrack(el)};
   addEventListener('pointerdown',retry,true);addEventListener('keydown',retry,true);
  });
 }
+function play(){playTrack(audio)}
+function startVoice(){voiceDue=true;voice.currentTime=0;playTrack(voice)}
+function stopVoice(){clearTimeout(voiceTimer);voiceDue=false;voice.pause();voice.currentTime=0}
 function setSound(){
- sound.setAttribute('aria-pressed', String(!quiet));audio.muted=quiet;
+ sound.setAttribute('aria-pressed', String(!quiet));audio.muted=quiet;voice.muted=quiet;
  sound.title=quiet?'Play sound':'Mute sound';
 }
 sound.addEventListener('click',()=>{
  quiet=!quiet;setSound();
- if(phase && !quiet && (audio.paused||trackFailed)){
-  if(audio.ended)audio.currentTime=0;
-  play();
+ if(phase && !quiet){
+  if(audio.paused&&!audio.ended||audio.failed)playTrack(audio);
+  if(voiceDue&&(voice.paused&&!voice.ended||voice.failed))playTrack(voice);
  }
 });
 
@@ -83,7 +92,8 @@ function measure(){
 function begin(again){
  if(phase===1 || (phase===2&&!again))return;
  clearTimeout(replayTimer);clearTimeout(readyTimer);
- round++;audio.currentTime=0;play();
+ round++;stopVoice();audio.currentTime=0;play();
+ voiceTimer=setTimeout(startVoice,reduce.matches?40:2000);
  phase=1;
  $('announce').textContent='';
  replay.tabIndex=-1;replay.disabled=true;
@@ -124,10 +134,10 @@ function star(c,x,y,size,angle){
 
 // ---- Canvas sizing & particle setup ----
 function fit(){
- const dpr=Math.min(2,window.devicePixelRatio||1);W=scene.clientWidth;H=scene.clientHeight;aspect=W/H;
+ const dpr=Math.min(1.5,window.devicePixelRatio||1);W=scene.clientWidth;H=scene.clientHeight;aspect=W/H;
  for(const c of [snow,magic]){c.canvas.width=Math.ceil(W*dpr);c.canvas.height=Math.ceil(H*dpr);c.setTransform(dpr,0,0,dpr,0,0)}
  measure();
- flakes=Array.from({length:Math.min(230,Math.round(42+W*H/6100))},()=>{
+ flakes=Array.from({length:Math.min(150,Math.round(36+W*H/8500))},()=>{
   const k=r()**2;
   return {x:r()*(W+80)-40,y:r()*(H+20)-10,z:k,s:.45+1.8*k,v:9+36*k,a:tau*r(),sway:5+r()*16};
  });
