@@ -9,7 +9,7 @@
 
 // ---- Setup: element refs, canvas contexts, shared state ----
 const $=id=>document.getElementById(id);
-const open=$('open'), letter=$('letter'), replay=$('replay'), sound=$('sound'), audio=$('wish'), closing=$('closing');
+const open=$('open'), letter=$('letter'), replay=$('replay'), sound=$('sound'), audio=$('wish');
 const scene=document.querySelector('main'), snow=$('snow').getContext('2d'), magic=$('magic').getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const tau=2*Math.PI, r=Math.random, clamp=x=>Math.max(0,Math.min(1,x));
@@ -32,20 +32,14 @@ function play(){
  });
 }
 function setSound(){
- sound.setAttribute('aria-pressed', String(!quiet));audio.muted=quiet;closing.muted=quiet;
+ sound.setAttribute('aria-pressed', String(!quiet));audio.muted=quiet;
  sound.title=quiet?'Play sound':'Mute sound';
 }
-// When the main wish track finishes, the closing message (audio from the video) plays.
-audio.addEventListener('ended',()=>{closing.currentTime=0;closing.play().catch(()=>{})});
-function stopClosing(){closing.pause();closing.currentTime=0}
 sound.addEventListener('click',()=>{
  quiet=!quiet;setSound();
- if(phase && !quiet){
-  if(!closing.paused)return; // closing message already playing
-  if(audio.paused||trackFailed){
-   if(audio.ended)audio.currentTime=0;
-   play();
-  }
+ if(phase && !quiet && (audio.paused||trackFailed)){
+  if(audio.ended)audio.currentTime=0;
+  play();
  }
 });
 
@@ -89,7 +83,7 @@ function measure(){
 function begin(again){
  if(phase===1 || (phase===2&&!again))return;
  clearTimeout(replayTimer);clearTimeout(readyTimer);
- round++;stopClosing();audio.currentTime=0;play();
+ round++;audio.currentTime=0;play();
  phase=1;
  $('announce').textContent='';
  replay.tabIndex=-1;replay.disabled=true;
